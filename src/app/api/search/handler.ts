@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { findApps, type FoundApp } from "@/lib/ai/findApps";
 import { getKVStore, rateLimit, type KVStore } from "@/lib/cache";
@@ -139,13 +139,21 @@ const defaultDeps: SearchHandlerDeps = {
 
     if (resultRows.length === 0) return null;
 
-    const apps: SearchResultAppPayload[] = [];
-    for (const r of resultRows) {
-      const dlRows = await db
-        .select()
-        .from(schema.downloadOptions)
-        .where(eq(schema.downloadOptions.resultId, r.id));
+    const resultIds = resultRows.map((r) => r.id);
+    const allDownloads = await db
+      .select()
+      .from(schema.downloadOptions)
+      .where(inArray(schema.downloadOptions.resultId, resultIds));
 
+    const downloadsByResultId = new Map<string, typeof allDownloads>();
+    for (const d of allDownloads) {
+      const list = downloadsByResultId.get(d.resultId) ?? [];
+      list.push(d);
+      downloadsByResultId.set(d.resultId, list);
+    }
+
+    const apps: SearchResultAppPayload[] = resultRows.map((r) => {
+      const dlRows = downloadsByResultId.get(r.id) ?? [];
       const downloads = dlRows.map((d) => ({
         label: d.label,
         url: d.url,
@@ -154,7 +162,7 @@ const defaultDeps: SearchHandlerDeps = {
         verifiedAt: d.verifiedAt,
       }));
 
-      apps.push({
+      return {
         resultId: r.id,
         name: r.appName,
         summary: r.summary,
@@ -164,8 +172,8 @@ const defaultDeps: SearchHandlerDeps = {
         downloads,
         sourceUrls: r.sourceUrls,
         hasSideloadLinks: downloads.some((d) => d.requiresSideload),
-      });
-    }
+      };
+    });
 
     return {
       searchId: searchRow.id,
@@ -191,13 +199,14 @@ const defaultDeps: SearchHandlerDeps = {
         .returning({ id: schema.searches.id });
 
       const searchId = insertedSearch!.id;
-      const savedApps: SearchResultAppPayload[] = [];
+      if (params.apps.length === 0) {
+        return { searchId, apps: [] };
+      }
 
-      for (let i = 0; i < params.apps.length; i++) {
-        const app = params.apps[i]!;
-        const [insertedResult] = await tx
-          .insert(schema.searchResults)
-          .values({
+      const insertedResults = await tx
+        .insert(schema.searchResults)
+        .values(
+          params.apps.map((app, i) => ({
             searchId,
             appName: app.name,
             summary: app.summary,
@@ -206,28 +215,39 @@ const defaultDeps: SearchHandlerDeps = {
             pricing: app.pricing,
             sourceUrls: app.sourceUrls,
             position: i,
-          })
-          .returning({ id: schema.searchResults.id });
+          }))
+        )
+        .returning({ id: schema.searchResults.id });
 
-        const resultId = insertedResult!.id;
+      const allDownloadValues: Array<{
+        resultId: string;
+        label: string;
+        url: string;
+        channel: (typeof params.apps)[number]["downloads"][number]["channel"];
+        requiresSideload: boolean;
+        verifiedAt: Date | null;
+      }> = [];
 
-        if (app.downloads.length > 0) {
-          await tx.insert(schema.downloadOptions).values(
-            app.downloads.map((d) => ({
-              resultId,
-              label: d.label,
-              url: d.url,
-              channel: d.channel,
-              requiresSideload: d.requiresSideload,
-              verifiedAt: d.verifiedAt ?? null,
-            }))
-          );
+      const savedApps: SearchResultAppPayload[] = params.apps.map((app, i) => {
+        const resultId = insertedResults[i]!.id;
+        for (const d of app.downloads) {
+          allDownloadValues.push({
+            resultId,
+            label: d.label,
+            url: d.url,
+            channel: d.channel,
+            requiresSideload: d.requiresSideload,
+            verifiedAt: d.verifiedAt ?? null,
+          });
         }
-
-        savedApps.push({
+        return {
           ...app,
           resultId,
-        });
+        };
+      });
+
+      if (allDownloadValues.length > 0) {
+        await tx.insert(schema.downloadOptions).values(allDownloadValues);
       }
 
       return {

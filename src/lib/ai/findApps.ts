@@ -338,6 +338,7 @@ async function completeAndParseApps(params: {
     system: params.system,
     user: params.user,
     useNativeSearch: params.useNativeSearch,
+    maxTokens: 2048,
     signal: params.signal,
   });
 
