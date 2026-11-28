@@ -12,6 +12,7 @@ import {
 } from "./providers";
 
 export * from "./providers";
+export * from "./findApps";
 
 export function createProviderAdapter(id: AIProviderId, config: AdapterConfig): AIProvider {
   switch (id) {

@@ -27,6 +27,18 @@ export function getClientIp(request: NextRequest): string {
   }
   const realIp = request.headers.get("x-real-ip")?.trim();
   if (realIp) return realIp;
+
+  const reqWithSocket = request as unknown as {
+    ip?: string;
+    socket?: { remoteAddress?: string };
+  };
+  if (reqWithSocket.ip?.trim()) {
+    return reqWithSocket.ip.trim();
+  }
+  if (reqWithSocket.socket?.remoteAddress?.trim()) {
+    return reqWithSocket.socket.remoteAddress.trim();
+  }
+
   return "127.0.0.1";
 }
 
