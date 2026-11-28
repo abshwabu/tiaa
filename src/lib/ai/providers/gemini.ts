@@ -32,6 +32,13 @@ export function createGeminiAdapter(config: AdapterConfig): AIProvider {
 
     async complete(opts: CompleteOptions): Promise<CompleteResult> {
       const model = requireModel("gemini", config.model);
+      const generationConfig: Record<string, unknown> = {
+        maxOutputTokens: opts.maxTokens ?? 4096,
+      };
+      if (model.toLowerCase().includes("flash")) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       const body: Record<string, unknown> = {
         systemInstruction: {
           parts: [{ text: opts.system }],
@@ -42,9 +49,7 @@ export function createGeminiAdapter(config: AdapterConfig): AIProvider {
             parts: [{ text: opts.user }],
           },
         ],
-        generationConfig: {
-          maxOutputTokens: opts.maxTokens ?? 4096,
-        },
+        generationConfig,
       };
 
       if (opts.useNativeSearch) {
