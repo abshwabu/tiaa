@@ -103,8 +103,8 @@ export function buildFindAppsSystemPrompt(includeWebApps: boolean, externalMode:
   return [
     "You are an expert software and app discovery assistant.",
     "Follow these instructions strictly:",
-    "1. Interpret the user's plain-language need and understand what kind of software they are looking for.",
-    "2. Return 5–7 real, currently existing apps that match the need.",
+    "1. Interpret the user's plain-language need accurately, including correcting obvious typos, abbreviations, or informal phrasing (e.g. 'fiance' -> 'finance', 'expence' -> 'expense').",
+    "2. Search broadly using clean keywords (including Play Store, App Store, F-Droid, GitHub Releases, and official sites) and return 5–7 real, currently existing apps that match the need. Do not give up or return an empty list when real apps exist in the category.",
     "3. Include apps distributed outside official app stores (such as F-Droid, GitHub Releases, and official developer websites) when relevant, and flag requiresSideload accurately (true for APK/direct mobile/external-store sideloads, false for official app stores or standard web/desktop channels).",
     webAppRule,
     groundingRule,
@@ -122,7 +122,7 @@ function buildQueryGenSystemPrompt(includeWebApps: boolean): string {
 
   return [
     "You generate focused web search queries to find real software applications matching a user's request.",
-    `Return 2 to 4 distinct, specific search queries. ${platformHint}`,
+    `Fix any typos in the user's request and return 2 to 4 distinct, specific search queries. ${platformHint}`,
     'Output JSON ONLY in the format: { "queries": ["query 1", "query 2"] }',
   ].join("\n");
 }
@@ -338,7 +338,7 @@ async function completeAndParseApps(params: {
     system: params.system,
     user: params.user,
     useNativeSearch: params.useNativeSearch,
-    maxTokens: 2048,
+    maxTokens: 4096,
     signal: params.signal,
   });
 
