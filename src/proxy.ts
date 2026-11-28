@@ -3,7 +3,7 @@ import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/security/auth";
 
 const PUBLIC_ADMIN_PATHS = new Set(["/admin/login", "/api/admin/login"]);
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (PUBLIC_ADMIN_PATHS.has(pathname)) {
@@ -26,6 +26,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  runtime: "nodejs",
   matcher: ["/admin/:path*", "/api/admin/:path*"],
 };

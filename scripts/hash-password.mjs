@@ -17,7 +17,7 @@ async function main() {
   }
 
   const hash = await bcrypt.hash(password, 12);
-  console.log(`ADMIN_PASSWORD_HASH=${hash}`);
+  console.log(`ADMIN_PASSWORD_HASH=${hash.replace(/\$/g, "\\$")}`);
 }
 
 main().catch((err) => {
