@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createProviderAdapter, type AIProviderId } from "@/lib/ai";
 import type { Provider } from "@/lib/db/schema";
 import { requireAdminApi } from "@/lib/security/admin-guard";
-import { ALL_PROVIDERS, getProviderCredential } from "@/lib/settings";
+import { AI_PROVIDERS, ALL_PROVIDERS, getProviderCredential } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 // Must be a numeric literal for Next.js static segment config analysis (matches MAX_DURATION_SECONDS in src/lib/config.ts)
@@ -9,6 +10,10 @@ export const maxDuration = 60;
 
 function isProvider(value: unknown): value is Provider {
   return typeof value === "string" && (ALL_PROVIDERS as string[]).includes(value);
+}
+
+function isAiProviderId(provider: Provider): provider is AIProviderId {
+  return (AI_PROVIDERS as string[]).includes(provider);
 }
 
 function sanitizeErrorMessage(message: string, secret?: string): string {
@@ -20,71 +25,18 @@ async function testProviderConnection(
   provider: Provider,
   apiKey: string,
   baseUrl: string | null
-): Promise<{ ok: boolean; status: number; detail: string }> {
+): Promise<{ ok: boolean; detail: string }> {
+  if (isAiProviderId(provider)) {
+    const adapter = createProviderAdapter(provider, { apiKey, baseUrl });
+    await adapter.ping();
+    return { ok: true, detail: `Connected to ${provider} API.` };
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
 
   try {
     switch (provider) {
-      case "anthropic": {
-        const base = (baseUrl || "https://api.anthropic.com").replace(/\/+$/, "");
-        const res = await fetch(`${base}/v1/models`, {
-          method: "GET",
-          headers: {
-            "x-api-key": apiKey,
-            "anthropic-version": "2023-06-01",
-          },
-          signal: controller.signal,
-        });
-        return {
-          ok: res.ok,
-          status: res.status,
-          detail: res.ok ? "Connected to Anthropic API." : `Anthropic returned HTTP ${res.status}.`,
-        };
-      }
-
-      case "openai": {
-        const base = (baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
-        const res = await fetch(`${base}/models`, {
-          method: "GET",
-          headers: { Authorization: `Bearer ${apiKey}` },
-          signal: controller.signal,
-        });
-        return {
-          ok: res.ok,
-          status: res.status,
-          detail: res.ok ? "Connected to OpenAI API." : `OpenAI returned HTTP ${res.status}.`,
-        };
-      }
-
-      case "gemini": {
-        const base = (baseUrl || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
-        const res = await fetch(`${base}/v1beta/models`, {
-          method: "GET",
-          headers: { "x-goog-api-key": apiKey },
-          signal: controller.signal,
-        });
-        return {
-          ok: res.ok,
-          status: res.status,
-          detail: res.ok ? "Connected to Gemini API." : `Gemini returned HTTP ${res.status}.`,
-        };
-      }
-
-      case "deepseek": {
-        const base = (baseUrl || "https://api.deepseek.com/v1").replace(/\/+$/, "");
-        const res = await fetch(`${base}/models`, {
-          method: "GET",
-          headers: { Authorization: `Bearer ${apiKey}` },
-          signal: controller.signal,
-        });
-        return {
-          ok: res.ok,
-          status: res.status,
-          detail: res.ok ? "Connected to DeepSeek API." : `DeepSeek returned HTTP ${res.status}.`,
-        };
-      }
-
       case "search_tavily": {
         const base = (baseUrl || "https://api.tavily.com").replace(/\/+$/, "");
         const res = await fetch(`${base}/search`, {
@@ -95,7 +47,6 @@ async function testProviderConnection(
         });
         return {
           ok: res.ok,
-          status: res.status,
           detail: res.ok ? "Connected to Tavily Search." : `Tavily returned HTTP ${res.status}.`,
         };
       }
@@ -112,7 +63,6 @@ async function testProviderConnection(
         });
         return {
           ok: res.ok,
-          status: res.status,
           detail: res.ok
             ? "Connected to Brave Search."
             : `Brave Search returned HTTP ${res.status}.`,
@@ -121,7 +71,7 @@ async function testProviderConnection(
 
       case "searxng": {
         if (!baseUrl) {
-          return { ok: false, status: 400, detail: "Base URL is required for SearXNG." };
+          return { ok: false, detail: "Base URL is required for SearXNG." };
         }
         const base = baseUrl.replace(/\/+$/, "");
         const headers: Record<string, string> = {};
@@ -135,7 +85,6 @@ async function testProviderConnection(
         });
         return {
           ok: res.ok,
-          status: res.status,
           detail: res.ok ? "Connected to SearXNG." : `SearXNG returned HTTP ${res.status}.`,
         };
       }
