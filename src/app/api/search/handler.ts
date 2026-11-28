@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { findApps, type FoundApp } from "@/lib/ai/findApps";
 import { getKVStore, rateLimit, type KVStore } from "@/lib/cache";
 import { getDb, schema } from "@/lib/db";
+import { captureException } from "@/lib/monitoring/sentry";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { getAppSettings, type AppSettingsData } from "@/lib/settings";
 
@@ -285,6 +286,12 @@ export async function handleSearchPost(
   const normalizedQuery = normalizeSearchQuery(query);
   const settings = await deps.getSettings();
 
+  try {
+    await deps.getKvStore().incr("metrics:search:total", 30 * 86_400);
+  } catch {
+    // Non-blocking metrics
+  }
+
   // Check DB cache before enforcing daily AI call cap
   const cached = await deps.findCachedSearch(
     normalizedQuery,
@@ -293,6 +300,11 @@ export async function handleSearchPost(
   );
 
   if (cached) {
+    try {
+      await deps.getKvStore().incr("metrics:search:hits", 30 * 86_400);
+    } catch {
+      // Non-blocking metrics
+    }
     return createSseResponse(async (send) => {
       for (const app of cached.apps) {
         send("app", app);
@@ -338,6 +350,12 @@ export async function handleSearchPost(
         "Search execution failed:",
         error instanceof Error ? error.message : "Unknown error"
       );
+      try {
+        await deps.getKvStore().incr("metrics:search:errors", 30 * 86_400);
+      } catch {
+        // Non-blocking metrics
+      }
+      void captureException(error, { area: "search" });
       send("error", {
         message: "We couldn't complete your search right now. Please try again later.",
       });

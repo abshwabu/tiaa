@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { trackEvent } from "@/lib/analytics";
 import { AppCard, AppCardSkeleton } from "./app-card";
 import type { SearchResultApp } from "./types";
 
@@ -64,6 +65,7 @@ export function SearchWorkspace({
     setIsRateLimited(false);
     setApps([]);
     setSearchId(null);
+    trackEvent("search", { includeWebApps: webAppsFlag });
 
     try {
       const response = await fetch("/api/search", {
@@ -160,6 +162,7 @@ export function SearchWorkspace({
 
   function handleToggleWebApps(checked: boolean) {
     setIncludeWebApps(checked);
+    trackEvent("toggle_web_apps", { enabled: checked });
     if (hasSearched && query.trim().length >= 3) {
       void executeSearch(query, checked);
     }
@@ -375,6 +378,23 @@ export function SearchWorkspace({
           </section>
         )}
       </main>
+
+      <footer className="border-t py-6 text-center text-xs text-muted-foreground">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4">
+          <p>Results are AI-generated. Always verify download links before installing.</p>
+          <nav className="flex items-center gap-4" aria-label="Footer navigation">
+            <Link href="/about" className="hover:text-foreground">
+              About
+            </Link>
+            <Link href="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

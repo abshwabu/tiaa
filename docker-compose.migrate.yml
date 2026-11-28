@@ -1,0 +1,14 @@
+services:
+  migrate:
+    build:
+      context: .
+      target: builder
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@db:5432/there_is_an_app}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["npm", "run", "db:migrate"]

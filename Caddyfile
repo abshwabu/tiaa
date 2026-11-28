@@ -1,0 +1,17 @@
+# Set DOMAIN=app.example.com in .env for automatic HTTPS via Let's Encrypt.
+# Leave DOMAIN unset (or :80 / http://localhost) for local HTTP without HTTPS.
+{$DOMAIN::80} {
+	encode gzip zstd
+
+	reverse_proxy app:3000 {
+		# Disable buffering so SSE streams (/api/search) flush immediately
+		flush_interval -1
+
+		header_up X-Real-IP {remote_host}
+
+		transport http {
+			read_timeout 120s
+			write_timeout 120s
+		}
+	}
+}

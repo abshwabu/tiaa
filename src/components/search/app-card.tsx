@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  Flag,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -12,6 +13,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { trackEvent } from "@/lib/analytics";
 import type { AppType, DownloadChannel, Pricing, SearchResultApp } from "./types";
 
 const APP_TYPE_LABELS: Record<AppType, string> = {
@@ -70,26 +72,34 @@ export function AppCardSkeleton() {
 export function AppCard({ app }: { app: SearchResultApp }) {
   const [vote, setVote] = useState<"up" | "down" | null>(null);
   const [voteBusy, setVoteBusy] = useState(false);
+  const [reportedBadLink, setReportedBadLink] = useState(false);
 
   const hasSideload =
     Boolean(app.hasSideloadLinks) || app.downloads.some((d) => d.requiresSideload);
 
-  async function submitFeedback(helpful: boolean) {
+  async function submitFeedback(helpful: boolean, note?: string) {
     if (voteBusy) return;
-    const nextVote = helpful ? "up" : "down";
-    setVote(nextVote);
+    if (!note) {
+      setVote(helpful ? "up" : "down");
+    }
     setVoteBusy(true);
     try {
       await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resultId: app.resultId, helpful }),
+        body: JSON.stringify({ resultId: app.resultId, helpful, note }),
       });
     } catch {
       // Keep optimistic UI state; feedback is non-blocking
     } finally {
       setVoteBusy(false);
     }
+  }
+
+  async function handleReportBadLink() {
+    if (reportedBadLink || voteBusy) return;
+    setReportedBadLink(true);
+    await submitFeedback(false, `Reported bad link for ${app.name}`);
   }
 
   return (
@@ -139,6 +149,7 @@ export function AppCard({ app }: { app: SearchResultApp }) {
                   href={dl.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent("download_click", { channel: dl.channel })}
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span>{dl.label || channelLabel}</span>
@@ -157,7 +168,18 @@ export function AppCard({ app }: { app: SearchResultApp }) {
             })}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={reportedBadLink}
+              onClick={() => void handleReportBadLink()}
+              className="mr-1 h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <Flag className="mr-1 h-3 w-3" />
+              {reportedBadLink ? "Reported" : "Report a bad link"}
+            </Button>
             <span className="mr-1 text-xs text-muted-foreground">
               {vote ? "Thanks!" : "Helpful?"}
             </span>
