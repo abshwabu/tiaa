@@ -1,6 +1,6 @@
 import { AIError, type AIProviderId } from "./types";
 
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = 40_000;
 
 export function sanitizeSecret(message: string, secret?: string): string {
   if (!secret || secret.length < 4) return message;

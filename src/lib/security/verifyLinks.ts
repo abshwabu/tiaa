@@ -2,8 +2,8 @@ import { lookup } from "node:dns/promises";
 import net from "node:net";
 import type { AppType, DownloadChannel, DownloadOption, FoundApp } from "@/lib/ai/findApps";
 
-export const LINK_VERIFY_TIMEOUT_MS = 5_000;
-export const LINK_VERIFY_CONCURRENCY = 6;
+export const LINK_VERIFY_TIMEOUT_MS = 3_000;
+export const LINK_VERIFY_CONCURRENCY = 12;
 export const LINK_VERIFY_MAX_REDIRECTS = 3;
 export const LINK_VERIFY_MAX_GET_BYTES = 64 * 1024; // 64KB cap
 

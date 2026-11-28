@@ -373,9 +373,19 @@ function createSseResponse(
       const send = (event: string, data: unknown) => {
         controller.enqueue(encoder.encode(formatSseEvent(event, data)));
       };
+      // Flush an immediate comment so proxies/Vercel keep the SSE stream active
+      controller.enqueue(encoder.encode(": connected\n\n"));
+      const heartbeat = setInterval(() => {
+        try {
+          controller.enqueue(encoder.encode(": ping\n\n"));
+        } catch {
+          // Ignore if stream already closed
+        }
+      }, 10_000);
       try {
         await producer(send);
       } finally {
+        clearInterval(heartbeat);
         controller.close();
       }
     },

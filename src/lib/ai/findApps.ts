@@ -104,7 +104,7 @@ export function buildFindAppsSystemPrompt(includeWebApps: boolean, externalMode:
     "You are an expert software and app discovery assistant.",
     "Follow these instructions strictly:",
     "1. Interpret the user's plain-language need and understand what kind of software they are looking for.",
-    "2. Return 5–10 real, currently existing apps that match the need.",
+    "2. Return 5–7 real, currently existing apps that match the need.",
     "3. Include apps distributed outside official app stores (such as F-Droid, GitHub Releases, and official developer websites) when relevant, and flag requiresSideload accurately (true for APK/direct mobile/external-store sideloads, false for official app stores or standard web/desktop channels).",
     webAppRule,
     groundingRule,
