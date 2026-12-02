@@ -47,7 +47,9 @@ const DEFAULT_APP_SETTINGS: AppSettingsData = {
   searchMode: "native",
   cacheTtlDays: 7,
   dailyAiCallCap: 500,
-  defaultIncludeWebApps: false,
+  // Many useful products are web-first marketplaces or SaaS platforms.
+  // Include them by default so discovery does not hide relevant results.
+  defaultIncludeWebApps: true,
 };
 
 const SETTINGS_CACHE_TTL_MS = 30_000;

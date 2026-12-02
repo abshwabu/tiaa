@@ -101,15 +101,15 @@ export function buildFindAppsSystemPrompt(includeWebApps: boolean, externalMode:
     : "5. Never invent apps or URLs. Every app and link must come from your web search results.";
 
   return [
-    "You are an expert software and app discovery assistant.",
+    "You are an expert software, app, marketplace, and platform discovery assistant.",
     "Follow these instructions strictly:",
     "1. Interpret the user's plain-language need accurately, including correcting obvious typos, abbreviations, or informal phrasing (e.g. 'fiance' -> 'finance', 'expence' -> 'expense').",
-    "2. Search broadly using clean keywords (including Play Store, App Store, F-Droid, GitHub Releases, and official sites) and return 5–7 real, currently existing apps that match the need. Do not give up or return an empty list when real apps exist in the category.",
+    "2. Search broadly using clean keywords (including Play Store, App Store, F-Droid, GitHub Releases, official sites, and product/platform pages) and return 5–7 real, currently existing apps, services, marketplaces, or platforms that match the need. For live-commerce requests, look specifically for live shopping, livestream selling, real-time bidding, auction marketplace, and Buy It Now platforms. Do not give up or return an empty list when real products exist in the category.",
     "3. Include apps distributed outside official app stores (such as F-Droid, GitHub Releases, and official developer websites) when relevant, and flag requiresSideload accurately (true for APK/direct mobile/external-store sideloads, false for official app stores or standard web/desktop channels).",
     webAppRule,
     groundingRule,
     "6. Prefer official download sources (official site, GitHub releases, F-Droid, Play Store, App Store, Microsoft Store) over third-party aggregators.",
-    "7. Write a concise 1–2 sentence summary and a clear one-line differentiator (\"what makes it different\") for each app so the user can tell similar apps apart.",
+    "7. Write a concise 1–2 sentence summary and a clear one-line differentiator (\"what makes it different\") for each app, service, marketplace, or platform so the user can tell similar options apart.",
     "8. Output JSON ONLY (no markdown code fences, no commentary) matching this exact schema:",
     OUTPUT_SCHEMA_DESCRIPTION,
   ].join("\n");
@@ -121,8 +121,8 @@ function buildQueryGenSystemPrompt(includeWebApps: boolean): string {
     : "Cover mobile, desktop, and open-source (F-Droid, GitHub) apps; avoid web-only apps.";
 
   return [
-    "You generate focused web search queries to find real software applications matching a user's request.",
-    `Fix any typos in the user's request and return 2 to 4 distinct, specific search queries. ${platformHint}`,
+    "You generate focused web search queries to find real software, apps, services, marketplaces, and platforms matching a user's request.",
+    `Fix any typos in the user's request and return 2 to 4 distinct, specific search queries. Include product/platform terms such as marketplace, live shopping, livestream auction, real-time bidding, or Buy It Now when they match the request. ${platformHint}`,
     'Output JSON ONLY in the format: { "queries": ["query 1", "query 2"] }',
   ].join("\n");
 }

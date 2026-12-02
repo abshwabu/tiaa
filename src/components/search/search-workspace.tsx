@@ -243,13 +243,13 @@ export function SearchWorkspace({
                       htmlFor="include-web-apps"
                       className="cursor-pointer text-xs font-medium sm:text-sm"
                     >
-                      Include web apps
+                      Include web apps and platforms
                     </Label>
                     <p
                       id="include-web-apps-desc"
                       className="text-[11px] text-muted-foreground"
                     >
-                      Include browser-based tools alongside installable apps.
+                      Include browser-based tools, marketplaces, and services alongside installable apps.
                     </p>
                   </div>
                 </div>
